@@ -2,7 +2,7 @@
 
 Keybr Adventure is a local typing game with short adaptive English rounds, an on-screen QWERTY keyboard with finger guidance, and a story that unlocks as players earn stars.
 
-![Keybr Adventure in the Moonlit Meadow chapter, with a live typing round and the next key and finger highlighted](assets/keybr-adventure.png)
+![Keybr Adventure with the player picker, Moonlit Meadow, and the right thumb highlighted for Space](assets/keybr-adventure.png)
 
 ## Run locally
 

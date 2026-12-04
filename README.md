@@ -23,6 +23,30 @@ But the devil is in the details — keybr.com offers a few unique features:
     <img src="docs/assets/graph.png" alt="screenshot" width="600"/>
 </p>
 
+## Keybr Adventure
+
+Keybr Adventure is a local typing game with short adaptive English rounds, an on-screen QWERTY keyboard, and a story that unlocks as players earn stars.
+
+**Docker**
+
+```sh
+docker compose up --build
+```
+
+Open [http://localhost:3000](http://localhost:3000). The first build downloads the base image and dependencies. After building, run `docker compose up` to start the same image offline. Use the same browser profile and address to keep your stars and practice history across restarts.
+
+**Start from a terminal with Node.js 26**
+
+```sh
+npm ci
+npm run build:adventure
+npm run start:adventure
+```
+
+The startup command works offline after the build. Run the game tests with `npm run test:adventure`.
+
+The original site is available through the [classic development setup](docs/getting_started.md).
+
 ## Can I contribute?
 
 Yes!

@@ -1,0 +1,11 @@
+.git
+node_modules
+**/node_modules
+**/.types
+**/*.tsbuildinfo
+build
+root/lib
+root/public/assets
+.env
+.env.*
+!.env.example

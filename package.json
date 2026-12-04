@@ -29,6 +29,9 @@
     "build": "env NODE_ENV=production webpack",
     "build-dev": "env NODE_ENV=development webpack",
     "watch": "env NODE_ENV=development webpack --watch",
+    "build:adventure": "webpack --config adventure/webpack.config.mjs && node -e \"for (const file of ['index.html', 'style.css']) require('node:fs').copyFileSync('adventure/' + file, 'build/adventure/' + file)\"",
+    "start:adventure": "node adventure/serve.mjs",
+    "test:adventure": "node --test adventure/*.test.mjs",
     "start": "env NODE_ENV=development node --enable-source-maps ./root/index.js",
     "start-docker": "env NODE_ENV=production ./packages/devenv/lib/initdb.ts && env NODE_ENV=production node --enable-source-maps ./root/index.js"
   },

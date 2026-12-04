@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Keybr Adventure</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="./"
+          ><span class="brand-mark" aria-hidden="true">✦</span> Keybr
+          Adventure</a
+        >
+        <div class="star-counter">
+          <span aria-hidden="true">★</span> <span id="stars">0 stars</span>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section class="chapter" aria-labelledby="chapter-name">
+        <div class="chapter-copy">
+          <p id="chapter-number" class="eyebrow">Chapter 1</p>
+          <h1 id="chapter-name">The firefly trail</h1>
+          <p id="chapter-story">
+            Pip is looking for the path home. Every round you type lights a star
+            to show the way.
+          </p>
+        </div>
+        <div
+          id="landscape"
+          class="landscape"
+          data-scene="forest"
+          aria-hidden="true"
+        >
+          <div class="sky-orb"></div>
+          <div class="ridge ridge-back"></div>
+          <div class="ridge ridge-front"></div>
+          <div class="spark spark-one">✦</div>
+          <div class="spark spark-two">✧</div>
+          <div class="spark spark-three">✦</div>
+          <div class="mascot">
+            <div class="wing wing-left"></div>
+            <div class="wing wing-right"></div>
+            <div class="mascot-body"><i></i><i></i><b></b></div>
+          </div>
+        </div>
+      </section>
+      <div class="play-layout">
+        <section class="card lesson" aria-labelledby="round-title">
+          <div class="round-header">
+            <div>
+              <h2 id="round-title">Typing round</h2>
+              <p id="instruction">Type the letters you see. Take your time!</p>
+            </div>
+            <span id="letter-count" class="letter-count"></span>
+          </div>
+          <div
+            id="typing"
+            class="typing"
+            tabindex="0"
+            aria-label="Typing area"
+            aria-describedby="instruction target"
+          >
+            <p id="target" class="sr-only"></p>
+            <div id="prompt" class="prompt" aria-hidden="true">
+              Getting ready…
+            </div>
+          </div>
+          <progress
+            id="round-progress"
+            max="1"
+            value="0"
+            aria-label="Round progress"
+          ></progress>
+          <div class="round-footer">
+            <p id="feedback" role="status">Loading your first round…</p>
+            <button id="action" type="button" hidden>Start typing</button>
+          </div>
+          <div
+            id="keyboard"
+            class="keyboard"
+            aria-label="On-screen keyboard"
+          ></div>
+        </section>
+        <aside class="card trail" aria-labelledby="trail-title">
+          <h2 id="trail-title">Story trail</h2>
+          <ol id="chapters"></ol>
+          <p id="checkpoint" class="checkpoint"></p>
+        </aside>
+      </div>
+      <footer>
+        Practice works offline. Your stars are saved in this browser.
+      </footer>
+    </main>
+  </body>
+</html>

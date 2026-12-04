@@ -1,5 +1,14 @@
 services:
+  adventure:
+    image: keybr-adventure:local
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: adventure/Dockerfile
+    ports:
+      - "127.0.0.1:3000:3000"
   keybr:
+    profiles: [classic]
     build:
       dockerfile: ./Dockerfile
     volumes:

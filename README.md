@@ -2,7 +2,7 @@
 
 Keybr Adventure is a local typing game with short adaptive English rounds, an on-screen QWERTY keyboard with finger guidance, and a 24-chapter story that opens as players earn stars. Beginners start with A, S, and D. Eight of the last ten rounds with at least 90% first-try accuracy and 8 WPM unlock the next letter. Every finished round earns a story star. Later rounds introduce short sentences as more letters become available. Each unlocked chapter earns one cartoon friend that players can place or move in their own garden. Use the sound button to turn key clicks on or off.
 
-![Keybr Adventure starting with A, S, and D, with the right thumb highlighted for Space](assets/keybr-adventure.png)
+![Keybr Adventure at Silver waterfall with a completed two-line typing round, the on-screen keyboard, and nine friends in the garden](assets/keybr-adventure.png)
 
 ## Run locally
 

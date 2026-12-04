@@ -1,31 +1,10 @@
-[![CI](https://github.com/aradzie/keybr.com/actions/workflows/ci.yml/badge.svg)](https://github.com/aradzie/keybr.com/actions/workflows/ci.yml)
-
-# [keybr.com](https://www.keybr.com/) is not (just) a typing test
-
-<p align="center">
-    <img src="assets/screenshot.png" alt="screenshot" width="600"/>
-</p>
-
-It's the smartest way to learn touch typing and improve your typing speed.
-On the surface, it looks pretty simple: it shows you a piece of text, and you type it out.
-But the devil is in the details — keybr.com offers a few unique features:
-
-* keybr.com tracks every single keystroke and computes statistics for each individual key.
-* It automatically generates lessons that focus on your weakest keys.
-* You can set your own target typing speed, and it tracks your progress toward that goal.
-* It starts with a small set of the most frequent letters in your language.
-* More letters are added once you reach the target speed with the current ones.
-* It can even predict how many more lessons you will need to complete to reach your target speed.
-* It provides a beautiful profile page with detailed graphs showing your learning progress.
-* It offers plenty of modes and configuration options.
-
-<p align="center">
-    <img src="docs/assets/graph.png" alt="screenshot" width="600"/>
-</p>
-
-## Keybr Adventure
+# Keybr Adventure
 
 Keybr Adventure is a local typing game with short adaptive English rounds, an on-screen QWERTY keyboard, and a story that unlocks as players earn stars.
+
+![Keybr Adventure in the Moonlit Meadow chapter, with a live typing round and the next key highlighted](assets/keybr-adventure.png)
+
+## Run locally
 
 **Docker**
 

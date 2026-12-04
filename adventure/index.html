@@ -15,9 +15,18 @@
           Adventure</a
         >
         <div class="topbar-actions">
+          <button
+            id="sound-toggle"
+            class="sound-toggle"
+            type="button"
+            aria-pressed="true"
+          >
+            Sound on
+          </button>
           <a class="source-link" href="./keybr-adventure-source.tar.gz" download
             >Source code</a
           >
+          <a class="source-link" href="./admin">Admin</a>
           <div class="star-counter">
             <span aria-hidden="true">★</span> <span id="stars">0 stars</span>
           </div>
@@ -29,14 +38,44 @@
         <fieldset id="profile-controls" disabled>
           <div class="profile-field">
             <label for="profile-select">Player</label>
-            <select id="profile-select">
-              <option value="" disabled selected>Choose a player</option>
-            </select>
+            <div class="profile-select-wrap">
+              <select id="profile-select">
+                <option value="" disabled selected>Choose a player</option>
+              </select>
+            </div>
           </div>
+          <form id="profile-login" hidden>
+            <div class="profile-field">
+              <label for="player-pin">Player PIN</label>
+              <input
+                id="player-pin"
+                type="password"
+                inputmode="numeric"
+                autocomplete="current-password"
+                pattern="[0-9]{4,6}"
+                maxlength="6"
+                required
+              />
+            </div>
+            <button type="submit">Unlock player</button>
+          </form>
+          <button id="profile-lock" type="button" hidden>Lock player</button>
           <form id="profile-form">
             <div class="profile-field">
               <label for="profile-name">New player name</label>
               <input id="profile-name" maxlength="32" required />
+            </div>
+            <div class="profile-field">
+              <label for="new-player-pin">New player PIN</label>
+              <input
+                id="new-player-pin"
+                type="password"
+                inputmode="numeric"
+                autocomplete="new-password"
+                pattern="[0-9]{4,6}"
+                maxlength="6"
+                required
+              />
             </div>
             <button type="submit">Add player</button>
           </form>
@@ -48,7 +87,7 @@
       </section>
       <section class="chapter" aria-labelledby="chapter-name">
         <div class="chapter-copy">
-          <p id="chapter-number" class="eyebrow">Chapter 1</p>
+          <p id="chapter-number" class="eyebrow">Chapter 1 of 24</p>
           <h1 id="chapter-name">The firefly trail</h1>
           <p id="chapter-story">
             Pip is looking for the path home. Every round you type lights a star
@@ -80,6 +119,8 @@
             <div>
               <h2 id="round-title">Typing round</h2>
               <p id="instruction">Type the letters you see. Take your time!</p>
+              <p id="practice-letters" class="practice-letters"></p>
+              <p id="practice-goal" hidden></p>
             </div>
             <span id="letter-count" class="letter-count"></span>
           </div>
@@ -104,6 +145,7 @@
           <div class="round-footer">
             <div>
               <p id="feedback" role="status">Loading your first round…</p>
+              <p id="round-result" class="round-result" hidden></p>
               <p
                 id="finger-name"
                 class="finger-name"
@@ -123,11 +165,11 @@
               <defs>
                 <path
                   id="guide-hand"
-                  d="M3 144 Q12 106 8 75 L3 32 Q1 20 12 20 Q23 19 26 31 L33 59 L34 17 Q34 4 46 4 Q59 4 59 17 L61 57 L70 12 Q72 0 83 0 Q96 0 96 13 L97 55 L106 18 Q107 6 118 6 Q131 6 131 20 L129 73 Q137 60 147 64 Q158 68 158 79 L146 111 Q135 125 125 144 Z"
+                  d="M-2 260 L3 144 Q12 106 8 75 L3 20 Q1 8 12 8 Q23 7 26 19 L33 59 L34 17 Q34 4 46 4 Q59 4 59 17 L61 57 L70 12 Q72 0 83 0 Q96 0 96 13 L97 55 L106 18 Q107 6 118 6 Q131 6 131 20 L129 73 Q137 60 147 64 Q158 68 158 79 L146 111 Q135 125 125 144 L125 260 Z"
                 />
                 <path
                   id="guide-pinky"
-                  d="M33 59 L28 70 Q15 66 8 75 L3 32 Q1 20 12 20 Q23 19 26 31 Z"
+                  d="M33 59 L28 70 Q15 66 8 75 L3 20 Q1 8 12 8 Q23 7 26 19 Z"
                 />
                 <path
                   id="guide-ring"
@@ -169,8 +211,52 @@
           <h2 id="trail-title">Story trail</h2>
           <ol id="chapters"></ol>
           <p id="checkpoint" class="checkpoint"></p>
+          <button
+            id="chapter-toggle"
+            class="chapter-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="chapters"
+          >
+            See all chapters
+          </button>
+          <a id="garden-link" class="garden-link" href="#friend-garden"
+            >Open garden</a
+          >
         </aside>
       </div>
+      <section
+        id="friend-garden"
+        class="card friend-garden"
+        aria-label="Friends' garden"
+        hidden
+      >
+        <details>
+          <summary>
+            <strong>Friends’ garden</strong>
+            <span id="garden-count"></span>
+          </summary>
+          <div class="garden-content">
+            <p>
+              Choose a friend and tap an empty spot. Tap a friend in the garden
+              to move them.
+            </p>
+            <div class="profile-field garden-picker">
+              <label for="garden-friend">Friend to place</label>
+              <div class="profile-select-wrap">
+                <select id="garden-friend"></select>
+              </div>
+            </div>
+            <div
+              id="garden-board"
+              class="garden-board"
+              role="group"
+              aria-label="Garden spots"
+            ></div>
+            <p id="garden-status" class="garden-status" role="status"></p>
+          </div>
+        </details>
+      </section>
       <footer>
         <p>
           Practice works offline. Each player’s stars are saved on this

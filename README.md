@@ -1,8 +1,8 @@
 # Keybr Adventure
 
-Keybr Adventure is a local typing game with short adaptive English rounds, an on-screen QWERTY keyboard with finger guidance, and a story that unlocks as players earn stars.
+Keybr Adventure is a local typing game with short adaptive English rounds, an on-screen QWERTY keyboard with finger guidance, and a 24-chapter story that opens as players earn stars. Beginners start with A, S, and D. Eight of the last ten rounds with at least 90% first-try accuracy and 8 WPM unlock the next letter. Every finished round earns a story star. Later rounds introduce short sentences as more letters become available. Each unlocked chapter earns one cartoon friend that players can place or move in their own garden. Use the sound button to turn key clicks on or off.
 
-![Keybr Adventure with the player picker, Moonlit Meadow, and the right thumb highlighted for Space](assets/keybr-adventure.png)
+![Keybr Adventure starting with A, S, and D, with the right thumb highlighted for Space](assets/keybr-adventure.png)
 
 ## Run locally
 
@@ -13,11 +13,23 @@ mkdir -p data
 KEYBR_UID=$(id -u) KEYBR_GID=$(id -g) docker compose up --build
 ```
 
-Open [http://localhost:3000](http://localhost:3000), then add a player for each kid. Players share the app and have separate stars, story progress, and adaptive practice history.
+Open [http://localhost:3000](http://localhost:3000), then add a player and choose a 4–6 digit PIN for each kid. Players share the app and have separate stars, story progress, and adaptive practice history.
 
 Compose mounts the host’s `./data` directory at `/data`. The SQLite database, `./data/adventure.sqlite`, survives container replacement. The user and group settings let the container write to the directory you created. You can save those numeric values in a local `.env` file and omit them from subsequent commands. The first build needs internet access. For offline starts, run the same command without `--build`.
 
 To bring over progress from the earlier browser-only version, open the app at the same address in the original browser, select the intended player, and click **Import browser progress**.
+
+## Admin
+
+Set the admin password from the computer that runs the app. Enter a password of at least 12 characters when prompted. The terminal hides what you type.
+
+```sh
+docker compose exec adventure node adventure/admin-password.mjs
+```
+
+For a direct Node.js launch, run `node adventure/admin-password.mjs` from the project directory instead.
+
+Open [Admin](http://localhost:3000/admin) and sign in to see each player’s stars and latest unlocked letter. Use **Refresh progress** to get the latest results. Select a player to set or replace their PIN. Players created before PIN protection need a PIN before they can play again. Setting a PIN keeps their progress. **Reset progress** clears stars, typing history, unlocked letters, and garden placements for the selected player and keeps their PIN. Choose an admin password you do not use elsewhere. The default LAN URL uses HTTP, so use it on a trusted home network.
 
 **Play from other devices on your home network**
 

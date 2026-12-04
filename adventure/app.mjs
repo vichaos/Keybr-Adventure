@@ -1,51 +1,44 @@
+import clickUrl from "../packages/keybr-textinput-sounds/assets/default-click.mp3";
 import modelUrl from "../packages/keybr-phonetic-model/assets/model-en.data";
 import { fingerGuide } from "./fingers.mjs";
-import { newSaveId, readProgress, startRound, typeKey } from "./game.mjs";
+import { createGarden } from "./garden.mjs";
+import {
+  mastery,
+  newSaveId,
+  practiceLetters,
+  readProgress,
+  roundStats,
+  startRound,
+  typeKey,
+} from "./game.mjs";
 import { makeLessonEngine } from "./lessons.mjs";
+import { createGameSounds } from "./sounds.mjs";
 
-const chapters = [
-  {
-    stars: 0,
-    name: "The firefly trail",
-    scene: "forest",
-    icon: "✦",
-    story:
-      "Pip is looking for the path home. Every round you type lights a star to show the way.",
-  },
-  {
-    stars: 3,
-    name: "Moonlit meadow",
-    scene: "meadow",
-    icon: "☾",
-    story:
-      "Three stars light the meadow. Pip finds a family of sleepy moths following the moon.",
-  },
-  {
-    stars: 7,
-    name: "Crystal creek",
-    scene: "creek",
-    icon: "◆",
-    story:
-      "Your stars sparkle in the creek. Pip follows their reflections across the stepping stones.",
-  },
-  {
-    stars: 12,
-    name: "Starlight home",
-    scene: "home",
-    icon: "★",
-    story:
-      "Pip is home! The whole forest glows with your stars. Keep typing to light up the night.",
-  },
-];
+import {
+  chapterFriends,
+  chapterIndexFor,
+  chapters,
+  trailStartFor,
+} from "./story.mjs";
 
 const storageKey = "keybr.adventure.v1";
 const playerKey = "keybr.adventure.player";
 const importKey = "keybr.adventure.importId";
+const soundKey = "keybr.adventure.sound";
 const byId = (id) => document.getElementById(id);
 const typing = byId("typing");
 const prompt = byId("prompt");
 const feedback = byId("feedback");
 const action = byId("action");
+const soundToggle = byId("sound-toggle");
+const roundResult = byId("round-result");
+const practiceGoal = byId("practice-goal");
+practiceGoal.textContent = `Unlock the next letter with ${mastery.requiredRounds} of your last ${mastery.windowSize} rounds at ${mastery.accuracy * 100}% accuracy and ${mastery.wpm} WPM or higher.`;
+const chapterList = byId("chapters");
+const chapterToggle = byId("chapter-toggle");
+const garden = createGarden(api);
+let soundEnabled = readLocal(soundKey) !== "off";
+const sounds = createGameSounds(clickUrl, soundEnabled);
 const keys = new Map();
 const keyboardStage = byId("keyboard-stage");
 const hands = byId("keyboard-hands");
@@ -55,16 +48,22 @@ const profileControls = byId("profile-controls");
 const profileSelect = byId("profile-select");
 const profileForm = byId("profile-form");
 const profileName = byId("profile-name");
+const profileLogin = byId("profile-login");
+const playerPin = byId("player-pin");
+const newPlayerPin = byId("new-player-pin");
+const profileLock = byId("profile-lock");
 const importButton = byId("import-progress");
 const profileStatus = byId("profile-status");
 
 let progress = readProgress(null);
 let profileId = "";
+let playerToken = "";
 let pendingSaveId = null;
 let savingRound = false;
 let lesson;
 let round;
 let focusLetter;
+let roundLetters = "";
 let started = false;
 let letterNodes = [];
 
@@ -85,20 +84,61 @@ function writeLocal(key, value) {
   }
 }
 
+function showSoundSetting() {
+  soundToggle.textContent = soundEnabled ? "Sound on" : "Sound off";
+  soundToggle.setAttribute("aria-pressed", String(soundEnabled));
+}
+
+soundToggle.addEventListener("click", () => {
+  soundEnabled = !soundEnabled;
+  sounds.setEnabled(soundEnabled);
+  writeLocal(soundKey, soundEnabled ? "on" : "off");
+  showSoundSetting();
+});
+showSoundSetting();
+
 async function api(path, body) {
-  const response = await fetch(
-    "/api/profiles" + path,
-    body === undefined
+  const token = playerToken;
+  const headers = {};
+  if (token) headers.Authorization = "Bearer " + token;
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const response = await fetch("/api/profiles" + path, {
+    headers,
+    ...(body === undefined
       ? {}
-      : {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        },
-  );
+      : { method: "POST", body: JSON.stringify(body) }),
+  });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error);
+  if (!response.ok) {
+    if (response.status === 401 && token && token === playerToken) lockPlayer();
+    throw new Error(result.error);
+  }
   return result;
+}
+
+function lockPlayer() {
+  const previous = playerToken;
+  playerToken = "";
+  profileId = "";
+  progress = readProgress(null);
+  round = null;
+  pendingSaveId = null;
+  playerPin.value = "";
+  profileLogin.hidden = !profileSelect.value;
+  profileLock.hidden = true;
+  profileStatus.textContent = "";
+  byId("play-layout").hidden = true;
+  byId("target").textContent = "";
+  prompt.replaceChildren();
+  garden.hide();
+  toggleImport();
+  renderStory();
+  if (previous) {
+    void fetch("/api/logout", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + previous },
+    }).catch(() => {});
+  }
 }
 
 function addProfileOption({ id, name }) {
@@ -110,14 +150,24 @@ function toggleImport() {
     !profileId || readProgress(readLocal(storageKey)).stars === 0;
 }
 
-async function selectProfile(id) {
-  progress = await api("/" + id);
+async function selectProfile(id, token) {
+  playerToken = token;
+  try {
+    progress = await api("/" + id);
+  } catch (error) {
+    lockPlayer();
+    throw error;
+  }
   profileId = id;
   profileSelect.value = id;
+  playerPin.value = "";
+  profileLogin.hidden = true;
+  profileLock.hidden = false;
   writeLocal(playerKey, id);
   started = false;
   byId("play-layout").hidden = false;
   newRound();
+  void garden.load(id, chapterIndexFor(progress.stars));
   renderStory();
   renderRound();
   toggleImport();
@@ -129,7 +179,6 @@ async function runProfileAction(task) {
   try {
     await task();
   } catch (error) {
-    profileSelect.value = profileId;
     profileStatus.textContent =
       error.message || "Couldn't load the player. Try again.";
   } finally {
@@ -138,16 +187,37 @@ async function runProfileAction(task) {
 }
 
 profileSelect.addEventListener("change", () => {
-  void runProfileAction(() => selectProfile(profileSelect.value));
+  lockPlayer();
+  if (profileSelect.value) playerPin.focus();
+});
+
+profileLock.addEventListener("click", () => {
+  lockPlayer();
+  playerPin.focus();
+});
+
+profileLogin.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const id = profileSelect.value;
+  const pin = playerPin.value;
+  playerPin.value = "";
+  void runProfileAction(async () => {
+    const { token } = await api("/" + id + "/login", { pin });
+    await selectProfile(id, token);
+  });
 });
 
 profileForm.addEventListener("submit", (event) => {
   event.preventDefault();
+  const name = profileName.value;
+  const pin = newPlayerPin.value;
+  newPlayerPin.value = "";
+  lockPlayer();
   void runProfileAction(async () => {
-    const profile = await api("", { name: profileName.value });
+    const profile = await api("", { name, pin });
     profileName.value = "";
     addProfileOption(profile);
-    await selectProfile(profile.id);
+    await selectProfile(profile.id, profile.token);
   });
 });
 
@@ -173,19 +243,45 @@ importButton.addEventListener("click", () => {
 });
 
 function renderStory() {
-  const chapterIndex = chapters.findLastIndex(
-    ({ stars }) => stars <= progress.stars,
-  );
+  const chapterIndex = chapterIndexFor(progress.stars);
   const chapter = chapters[chapterIndex];
   const next = chapters[chapterIndex + 1];
   byId("stars").textContent =
     `${progress.stars} ${progress.stars === 1 ? "star" : "stars"}`;
-  byId("chapter-number").textContent = `Chapter ${chapterIndex + 1}`;
+  byId("chapter-number").textContent =
+    `Chapter ${chapterIndex + 1} of ${chapters.length}`;
   byId("chapter-name").textContent = chapter.name;
   byId("chapter-story").textContent = chapter.story;
   byId("landscape").dataset.scene = chapter.scene;
-  byId("chapters").replaceChildren(
-    ...chapters.map(({ stars, name, icon }, index) => {
+  renderTrail(chapterIndex);
+  garden.updateChapter(chapterIndex);
+  const left = next?.stars - progress.stars;
+  byId("checkpoint").textContent = next
+    ? `${left} ${left === 1 ? "star" : "stars"} to the next chapter`
+    : "Every chapter is unlocked!";
+}
+
+chapterToggle.addEventListener("click", () => {
+  const showAll = chapterToggle.getAttribute("aria-expanded") !== "true";
+  chapterToggle.setAttribute("aria-expanded", String(showAll));
+  renderTrail(chapterIndexFor(progress.stars));
+});
+
+function renderTrail(chapterIndex) {
+  const showAll = chapterToggle.getAttribute("aria-expanded") === "true";
+  const state = `${chapterIndex}:${showAll}`;
+  if (chapterList.dataset.rendered === state) return;
+  chapterList.dataset.rendered = state;
+  const start = showAll ? 0 : trailStartFor(chapterIndex);
+  const visible = showAll ? chapters : chapters.slice(start, start + 4);
+  chapterList.start = start + 1;
+  chapterList.toggleAttribute("data-expanded", showAll);
+  chapterToggle.textContent = showAll
+    ? "Show nearby chapters"
+    : `See all ${chapters.length} chapters`;
+  chapterList.replaceChildren(
+    ...visible.map(({ stars, name, icon }, offset) => {
+      const index = start + offset;
       const item = document.createElement("li");
       const badge = document.createElement("span");
       const label = document.createElement("span");
@@ -207,37 +303,56 @@ function renderStory() {
       if (index > chapterIndex) {
         item.dataset.locked = "";
       }
+      if (showAll) title.textContent = `${index + 1}. ${name}`;
       label.append(title, detail);
       item.append(badge, label);
       return item;
     }),
   );
-  const left = next?.stars - progress.stars;
-  byId("checkpoint").textContent = next
-    ? `${left} ${left === 1 ? "star" : "stars"} to the next chapter`
-    : "Every chapter is unlocked!";
+  if (showAll) {
+    const current = chapterList.querySelector('[aria-current="step"]');
+    chapterList.scrollTop +=
+      current.getBoundingClientRect().top -
+      chapterList.getBoundingClientRect().top;
+  }
 }
 
 function buildKeyboard() {
-  for (const row of ["qwertyuiop", "asdfghjkl", "zxcvbnm", " "]) {
+  for (const row of ["qwertyuiop", "asdfghjkl;", "zxcvbnm", " "]) {
     const line = document.createElement("div");
     line.className = "key-row";
     for (const key of row) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = key === " " ? "key space-key" : "key";
-      button.textContent = key === " " ? "Space" : key.toUpperCase();
+      const label = document.createElement("span");
+      label.className = "key-label";
+      label.textContent = key === " " ? "Space" : key.toUpperCase();
+      button.append(label);
+      line.append(button);
+      if (key === ";") {
+        button.disabled = true;
+        button.setAttribute("aria-label", "Semicolon");
+        continue;
+      }
       button.addEventListener("click", (event) => {
         if (!round || round.index === round.text.length) return;
         if (event.detail > 0) typing.focus({ preventScroll: true });
         press(key);
       });
-      line.append(button);
       keys.set(key, button);
     }
     byId("keyboard").append(line);
   }
 }
+
+const fingerTips = {
+  pinky: [12, 8],
+  ring: [46, 4],
+  middle: [83, 0],
+  index: [118, 6],
+  thumb: [147, 64],
+};
 
 function positionHands() {
   const frame = keyboardStage.getBoundingClientRect();
@@ -246,36 +361,72 @@ function positionHands() {
   const right = keys.get("j").getBoundingClientRect();
   const step = left.x - keys.get("d").getBoundingClientRect().x;
   const scale = step / 35;
-  const y = left.top - frame.top + left.height * 0.32 - 6 * scale;
+  const homeY = left.top - frame.top + left.height * 0.42 - 6 * scale;
 
-  byId("guide-left").setAttribute(
-    "transform",
-    `translate(${left.x + left.width / 2 - frame.x} ${y}) scale(${scale}) translate(-118 0)`,
-  );
-  byId("guide-right").setAttribute(
-    "transform",
-    `translate(${right.x + right.width / 2 - frame.x} ${y}) scale(${-scale} ${scale}) translate(-118 0)`,
-  );
+  const expected = round?.text[round.index];
+  const guide = fingerGuide(expected);
+  const [activeHand, activeFinger] = guide?.id.split("-") ?? [];
+  const target = keys.get(expected)?.getBoundingClientRect();
+
+  for (const [hand, home, direction] of [
+    ["left", left, 1],
+    ["right", right, -1],
+  ]) {
+    let x = home.x + home.width / 2 - frame.x;
+    let y = homeY;
+    if (hand === activeHand && target) {
+      const [tipX, tipY] = fingerTips[activeFinger];
+      const targetX =
+        target.left + target.width * (expected === " " ? 0.62 : 0.5);
+      x = targetX - frame.x + direction * scale * (118 - tipX);
+      y = target.top + target.height * 0.42 - frame.y - tipY * scale;
+    }
+    byId("guide-" + hand).setAttribute(
+      "transform",
+      `translate(${x} ${y}) scale(${direction * scale} ${scale}) translate(-118 0)`,
+    );
+  }
 }
 
 function newRound() {
-  const { text, focus } = lesson.next(progress.history);
+  const { lines, focus, letters, sentence } = lesson.next(progress);
+  const text = lines.join(" ");
+  byId("instruction").textContent = sentence
+    ? "Type the sentences one word at a time."
+    : "Type the letters you see. Take your time!";
+  roundLetters = letters;
+  roundResult.hidden = true;
+  practiceGoal.hidden = letters.length === 26;
+  byId("practice-letters").textContent =
+    letters.length <= 8
+      ? `Practice letters: ${[...letters.toUpperCase()].join(" ")}`
+      : `${letters.length} practice letters unlocked`;
   round = startRound(text);
   focusLetter = focus == null ? null : String.fromCodePoint(focus);
   byId("target").textContent = text;
   letterNodes = [];
   prompt.replaceChildren();
-  for (const word of text.match(/\S+ ?/g) ?? []) {
-    const group = document.createElement("span");
-    group.className = "word";
-    for (const char of word) {
-      const letter = document.createElement("span");
-      letter.className = char === " " ? "letter space-letter" : "letter";
-      letter.textContent = char === " " ? "␣" : char;
-      group.append(letter);
-      letterNodes.push(letter);
+  prompt.style.setProperty(
+    "--line-length",
+    Math.max(lines[0].length + 1, lines[1].length),
+  );
+  for (const [index, line] of lines.entries()) {
+    const row = document.createElement("div");
+    row.className = "prompt-line";
+    const lineText = index < lines.length - 1 ? line + " " : line;
+    for (const word of lineText.match(/\S+ ?/g)) {
+      const group = document.createElement("span");
+      group.className = "word";
+      for (const char of word) {
+        const letter = document.createElement("span");
+        letter.className = char === " " ? "letter space-letter" : "letter";
+        letter.textContent = char === " " ? "␣" : char;
+        group.append(letter);
+        letterNodes.push(letter);
+      }
+      row.append(group);
     }
-    prompt.append(group);
+    prompt.append(row);
   }
 }
 
@@ -294,7 +445,9 @@ function renderRound() {
   }
   for (const [value, key] of keys) {
     key.classList.toggle("next-key", value === expected);
-    key.disabled = complete;
+    const unlocked = value === " " || roundLetters.includes(value);
+    key.toggleAttribute("data-locked", !unlocked);
+    key.disabled = complete || !unlocked;
   }
   const guide = fingerGuide(expected);
   fingerName.hidden = !guide;
@@ -307,6 +460,7 @@ function renderRound() {
       guide?.id === finger.dataset.finger,
     );
   }
+  positionHands();
   if (!complete) {
     const hint = expected === " " ? "Space" : expected.toUpperCase();
     feedback.textContent = mistake
@@ -327,6 +481,7 @@ function renderRound() {
 async function saveRound() {
   if (savingRound) return;
   const previousChapter = byId("chapter-name").textContent;
+  const previousLetters = practiceLetters(progress.letterCount);
   savingRound = true;
   profileControls.disabled = true;
   renderRound();
@@ -335,28 +490,51 @@ async function saveRound() {
     progress = await api("/" + profileId + "/rounds", {
       saveId: pendingSaveId,
       steps: round.steps,
+      letterCount: roundLetters.length,
     });
     pendingSaveId = null;
     renderStory();
     const chapter = byId("chapter-name").textContent;
-    feedback.textContent =
+    const reward =
       previousChapter === chapter
         ? "You earned a star!"
-        : `New chapter unlocked: ${chapter}!`;
+        : `New chapter unlocked: ${chapter}! New friend: ${chapterFriends[chapterIndexFor(progress.stars)].name}.`;
+    const addedLetters = practiceLetters(progress.letterCount).slice(
+      previousLetters.length,
+    );
+    feedback.textContent = addedLetters
+      ? `${reward} New ${addedLetters.length === 1 ? "letter" : "letters"}: ${[...addedLetters.toUpperCase()].join(" ")}`
+      : reward;
+    const { accuracy, wpm } = roundStats(round.steps);
+    const accuracyLabel = Math.floor(accuracy * 100) + "% accuracy";
+    const speedLabel = Math.floor(wpm) + " WPM";
+    const nextLetter =
+      !addedLetters && progress.letterCount < 26
+        ? ` · ${progress.recentRounds.filter(Boolean).length}/${mastery.requiredRounds} rounds toward the next letter`
+        : "";
+    roundResult.textContent = `${accuracyLabel} · ${speedLabel}${nextLetter}`;
+    roundResult.hidden = false;
   } catch {
-    feedback.textContent = "Couldn't save your star. Try saving again.";
+    if (profileId) {
+      feedback.textContent = "Couldn't save your star. Try saving again.";
+    } else {
+      profileStatus.textContent = "Enter your PIN again to continue.";
+    }
   } finally {
     savingRound = false;
     profileControls.disabled = pendingSaveId != null;
-    renderRound();
-    action.focus({ preventScroll: true });
+    if (round) {
+      renderRound();
+      action.focus({ preventScroll: true });
+    }
   }
 }
 
 function press(key) {
-  if (profileControls.disabled) return;
+  if (!profileId || !round || profileControls.disabled) return;
   const next = typeKey(round, key, performance.now());
   if (next === round) return;
+  sounds.key();
   started = true;
   round = next;
   if (round.index === round.text.length) {
@@ -368,11 +546,12 @@ function press(key) {
 }
 
 action.addEventListener("click", () => {
+  sounds.start();
   if (pendingSaveId) {
     void saveRound();
     return;
   }
-  if (profileControls.disabled) return;
+  if (!profileId || !round || profileControls.disabled) return;
   if (round.index === round.text.length) newRound();
   started = true;
   typing.focus({ preventScroll: true });
@@ -397,6 +576,10 @@ window.addEventListener("keydown", (event) => {
   press(event.key);
 });
 
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted && playerToken) lockPlayer();
+});
+
 window.addEventListener("storage", (event) => {
   if (event.key === storageKey) toggleImport();
 });
@@ -411,8 +594,10 @@ try {
   new ResizeObserver(positionHands).observe(keyboardStage);
   for (const profile of profiles) addProfileOption(profile);
   const remembered = readLocal(playerKey);
-  if (profiles.some(({ id }) => id === remembered))
-    await selectProfile(remembered);
+  if (profiles.some(({ id }) => id === remembered)) {
+    profileSelect.value = remembered;
+    profileLogin.hidden = false;
+  }
   profileControls.disabled = false;
 } catch (error) {
   console.error(error);

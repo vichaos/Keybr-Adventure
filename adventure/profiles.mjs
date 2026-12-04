@@ -1,6 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-import { appendProgress } from "./game.mjs";
+import { hashSecret } from "./access.mjs";
+import {
+  mergeImportedProgress,
+  readProgress,
+  recordRoundResult,
+} from "./game.mjs";
+import { chapterIndexFor } from "./story.mjs";
 
 export function openProfiles(filename) {
   const db = new DatabaseSync(filename);
@@ -14,6 +20,18 @@ export function openProfiles(filename) {
     CREATE TABLE IF NOT EXISTS saves (
       id TEXT PRIMARY KEY,
       profile_id TEXT NOT NULL REFERENCES profiles(id)
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS credentials (
+      account TEXT PRIMARY KEY,
+      hash TEXT NOT NULL,
+      revision INTEGER NOT NULL DEFAULT 1
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS garden_placements (
+      profile_id TEXT NOT NULL REFERENCES profiles(id),
+      chapter INTEGER NOT NULL,
+      slot INTEGER NOT NULL,
+      PRIMARY KEY (profile_id, chapter),
+      UNIQUE (profile_id, slot)
     ) STRICT;
   `);
   const listProfiles = db.prepare(
@@ -31,54 +49,126 @@ export function openProfiles(filename) {
     "UPDATE profiles SET progress = ? WHERE id = ?",
   );
 
+  const getCredential = db.prepare(
+    "SELECT hash, revision FROM credentials WHERE account = ?",
+  );
+  const putCredential = db.prepare(`
+    INSERT INTO credentials (account, hash) VALUES (?, ?)
+    ON CONFLICT (account) DO UPDATE SET hash = excluded.hash, revision = credentials.revision + 1
+  `);
+  const expireCredential = db.prepare(
+    "UPDATE credentials SET revision = revision + 1 WHERE account = ?",
+  );
+  const clearPlacements = db.prepare(
+    "DELETE FROM garden_placements WHERE profile_id = ?",
+  );
+  const clearSaves = db.prepare("DELETE FROM saves WHERE profile_id = ?");
+
+  const listPlacements = db.prepare(
+    "SELECT chapter, slot FROM garden_placements WHERE profile_id = ? ORDER BY chapter",
+  );
+  const putPlacement = db.prepare(`
+    INSERT INTO garden_placements (profile_id, chapter, slot)
+    SELECT ?, ?, ?
+    WHERE NOT EXISTS (
+      SELECT 1 FROM garden_placements WHERE profile_id = ? AND slot = ? AND chapter <> ?
+    )
+    ON CONFLICT (profile_id, chapter) DO UPDATE SET slot = excluded.slot
+  `);
+
   function progress(profileId) {
     const row = getProfile.get(profileId);
-    return row ? JSON.parse(row.progress) : null;
+    return row ? readProgress(row.progress) : null;
   }
 
-  function save(profileId, saveId, update) {
+  function transaction(task) {
     db.exec("BEGIN IMMEDIATE");
     try {
-      let current = progress(profileId);
-      if (!current) {
-        db.exec("ROLLBACK");
-        return null;
-      }
-      const previous = getSave.get(saveId);
-      if (!previous) {
-        current = update(current);
-        insertSave.run(saveId, profileId);
-        updateProfile.run(JSON.stringify(current), profileId);
-      } else if (previous.profile_id !== profileId) {
-        db.exec("ROLLBACK");
-        return null;
-      }
+      const result = task();
       db.exec("COMMIT");
-      return current;
+      return result;
     } catch (error) {
       db.exec("ROLLBACK");
       throw error;
     }
   }
 
+  function save(profileId, saveId, update) {
+    return transaction(() => {
+      let current = progress(profileId);
+      if (!current) return null;
+      const previous = getSave.get(saveId);
+      if (!previous) {
+        current = update(current);
+        insertSave.run(saveId, profileId);
+        updateProfile.run(JSON.stringify(current), profileId);
+      } else if (previous.profile_id !== profileId) {
+        return null;
+      }
+      return current;
+    });
+  }
+
   return {
     list() {
       return listProfiles.all().map(({ id, name }) => ({ id, name }));
     },
-    create(name) {
+    create(name, pin) {
       const id = randomUUID();
-      insertProfile.run(id, name);
+      const hash = pin === undefined ? null : hashSecret(pin);
+      transaction(() => {
+        insertProfile.run(id, name);
+        if (hash) putCredential.run(id, hash);
+      });
       return { id, name };
     },
+    credential(account) {
+      return getCredential.get(account);
+    },
+    setCredential(account, secret) {
+      if (account !== "admin" && !getProfile.get(account)) return false;
+      putCredential.run(account, hashSecret(secret));
+      return true;
+    },
+    resetProgress(profileId) {
+      return transaction(() => {
+        if (!getProfile.get(profileId)) return false;
+        updateProfile.run(JSON.stringify(readProgress(null)), profileId);
+        clearPlacements.run(profileId);
+        clearSaves.run(profileId);
+        expireCredential.run(profileId);
+        return true;
+      });
+    },
     progress,
-    saveRound(profileId, saveId, steps) {
+    garden(profileId) {
+      if (!getProfile.get(profileId)) return null;
+      return listPlacements
+        .all(profileId)
+        .map(({ chapter, slot }) => ({ chapter, slot }));
+    },
+    placeFriend(profileId, chapter, slot) {
+      const current = progress(profileId);
+      if (!current) return "missing";
+      if (chapter > chapterIndexFor(current.stars)) return "locked";
+      const result = putPlacement.run(
+        profileId,
+        chapter,
+        slot,
+        profileId,
+        slot,
+        chapter,
+      );
+      return result.changes === 0 ? "occupied" : "saved";
+    },
+    saveRound(profileId, saveId, steps, letterCount) {
       return save(profileId, saveId, (current) =>
-        appendProgress(current, { stars: 1, history: [steps] }),
+        recordRoundResult(current, steps, letterCount),
       );
     },
     importProgress(profileId, saveId, legacy) {
       return save(profileId, saveId, (current) =>
-        appendProgress(legacy, current),
+        mergeImportedProgress(legacy, current),
       );
     },
     close() {

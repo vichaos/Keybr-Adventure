@@ -71,7 +71,7 @@ function* sourceFiles(directory, parent = "") {
   }
 }
 
-for (const file of ["index.html", "style.css"]) {
+for (const file of ["index.html", "style.css", "admin.html", "admin.mjs"]) {
   copyFileSync(join(root, "adventure", file), join(output, file));
 }
 copyFileSync(join(root, "LICENSE"), join(output, "LICENSE"));

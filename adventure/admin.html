@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin · Keybr Adventure</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/admin.mjs"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="/"
+          ><span class="brand-mark" aria-hidden="true">✦</span> Keybr
+          Adventure</a
+        >
+        <a class="source-link" href="/">Back to game</a>
+      </div>
+    </header>
+    <main>
+      <section
+        class="card profile-tools admin-panel"
+        aria-labelledby="admin-title"
+      >
+        <h1 id="admin-title">Admin</h1>
+        <form id="admin-login">
+          <div class="profile-field">
+            <label for="admin-password">Admin password</label>
+            <input
+              id="admin-password"
+              type="password"
+              autocomplete="current-password"
+              maxlength="128"
+              required
+            />
+          </div>
+          <button type="submit">Sign in</button>
+        </form>
+        <fieldset id="admin-tools" hidden>
+          <table
+            id="admin-progress"
+            class="admin-progress"
+            aria-label="Player progress"
+            hidden
+          >
+            <thead>
+              <tr>
+                <th scope="col">Player</th>
+                <th scope="col">Stars</th>
+                <th scope="col">Latest letter</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <button id="admin-refresh" type="button">Refresh progress</button>
+          <div class="profile-field">
+            <label for="admin-player">Player</label>
+            <div class="profile-select-wrap">
+              <select id="admin-player"></select>
+            </div>
+          </div>
+          <p id="admin-player-info"></p>
+          <form id="admin-pin-form">
+            <div class="profile-field">
+              <label for="admin-pin">New PIN</label>
+              <input
+                id="admin-pin"
+                type="password"
+                inputmode="numeric"
+                autocomplete="new-password"
+                pattern="[0-9]{4,6}"
+                maxlength="6"
+                required
+              />
+            </div>
+            <button type="submit">Set PIN</button>
+          </form>
+          <div class="admin-actions">
+            <button id="admin-reset" type="button">Reset progress</button>
+            <button id="admin-logout" type="button">Sign out</button>
+          </div>
+        </fieldset>
+        <p id="admin-message" role="status"></p>
+      </section>
+    </main>
+  </body>
+</html>

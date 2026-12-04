@@ -4,15 +4,19 @@ import { createServer } from "node:http";
 import { resolve } from "node:path";
 import { pipeline } from "node:stream";
 import { fileURLToPath } from "node:url";
+import { createAccess } from "./access.mjs";
 import { openProfiles } from "./profiles.mjs";
 import { handleProgress } from "./progress-api.mjs";
 
 const directory = new URL("../build/adventure/", import.meta.url);
 const routes = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
+  ["/admin", ["admin.html", "text/html; charset=utf-8"]],
+  ["/admin.mjs", ["admin.mjs", "text/javascript; charset=utf-8"]],
   ["/app.js", ["app.js", "text/javascript; charset=utf-8"]],
   ["/app.js.LICENSE.txt", ["app.js.LICENSE.txt", "text/plain; charset=utf-8"]],
   ["/LICENSE", ["LICENSE", "text/plain; charset=utf-8"]],
+  ["/default-click.mp3", ["default-click.mp3", "audio/mpeg"]],
   ["/style.css", ["style.css", "text/css; charset=utf-8"]],
   ["/model-en.data", ["model-en.data", "application/octet-stream"]],
 ]);
@@ -36,11 +40,12 @@ const dataDirectory =
   fileURLToPath(new URL("../data/", import.meta.url));
 await mkdir(dataDirectory, { recursive: true });
 const profiles = openProfiles(resolve(dataDirectory, "adventure.sqlite"));
+const access = createAccess(profiles);
 
 createServer((request, response) => {
   const path = request.url.split("?")[0];
   if (path.startsWith("/api/")) {
-    handleProgress(profiles, request, response, path).catch((error) => {
+    handleProgress(profiles, access, request, response, path).catch((error) => {
       console.error(error);
       if (!response.headersSent) {
         response.writeHead(500, {

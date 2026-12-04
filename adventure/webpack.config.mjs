@@ -33,7 +33,7 @@ export default {
           },
         },
       },
-      { test: /\.data$/, type: "asset/resource" },
+      { test: /\.(data|mp3)$/, type: "asset/resource" },
       // Core workspace entry points also export components for the classic UI.
       { test: /\.(less|jpg|svg)$/, loader: "null-loader" },
     ],

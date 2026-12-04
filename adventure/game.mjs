@@ -1,4 +1,24 @@
 const historyLimit = 100;
+const letterOrder = "asdentirolchumgbfpwyvkxjqz";
+
+export const mastery = {
+  requiredRounds: 8,
+  windowSize: 10,
+  accuracy: 0.9,
+  wpm: 8,
+};
+
+export function practiceLetters(letterCount) {
+  return letterOrder.slice(0, letterCount);
+}
+
+function legacyLetterCount(stars) {
+  return Math.min(letterOrder.length, 3 + Math.floor(stars / 3));
+}
+
+export function validLetterCount(count) {
+  return Number.isInteger(count) && count >= 3 && count <= letterOrder.length;
+}
 
 export function newSaveId(random = globalThis.crypto) {
   const bytes = random.getRandomValues(new Uint8Array(16));
@@ -56,13 +76,53 @@ export function recordRound(progress, round) {
   if (!round.text.length || round.index !== round.text.length) {
     return progress;
   }
-  return appendProgress(progress, { stars: 1, history: [round.steps] });
+  return recordRoundResult(progress, round.steps, progress.letterCount);
 }
 
-export function appendProgress(previous, next) {
+export function roundStats(steps) {
+  const correct = steps.filter((step) => !step.typo).length;
+  const elapsed = steps
+    .slice(1)
+    .reduce((time, step) => time + step.timeToType, 0);
   return {
-    stars: Math.min(Number.MAX_SAFE_INTEGER, previous.stars + next.stars),
-    history: [...previous.history, ...next.history].slice(-historyLimit),
+    accuracy: steps.length ? correct / steps.length : 0,
+    wpm: elapsed > 0 ? ((steps.length - 1) * 12_000) / elapsed : 0,
+  };
+}
+
+export function recordRoundResult(progress, steps, practicedLetterCount) {
+  let { letterCount, recentRounds } = progress;
+  if (
+    practicedLetterCount === letterCount &&
+    letterCount < letterOrder.length
+  ) {
+    const { accuracy, wpm } = roundStats(steps);
+    const qualifies = accuracy >= mastery.accuracy && wpm >= mastery.wpm;
+    recentRounds = [...recentRounds, qualifies].slice(-mastery.windowSize);
+    if (recentRounds.filter(Boolean).length >= mastery.requiredRounds) {
+      letterCount += 1;
+      recentRounds = [];
+    }
+  }
+  return {
+    stars: Math.min(Number.MAX_SAFE_INTEGER, progress.stars + 1),
+    history: [...progress.history, steps].slice(-historyLimit),
+    letterCount,
+    recentRounds,
+  };
+}
+
+export function mergeImportedProgress(legacy, current) {
+  const letterCount = Math.max(
+    legacy.letterCount ?? legacyLetterCount(legacy.stars),
+    current.letterCount,
+  );
+  return {
+    stars: Math.min(Number.MAX_SAFE_INTEGER, legacy.stars + current.stars),
+    history: [...legacy.history, ...current.history].slice(-historyLimit),
+    letterCount,
+    recentRounds:
+      letterCount === current.letterCount ? current.recentRounds : [],
   };
 }
 
@@ -70,7 +130,7 @@ export function validRoundSteps(round) {
   return (
     Array.isArray(round) &&
     round.length > 0 &&
-    round.length <= 60 &&
+    round.length <= 80 &&
     round.every(
       (step) =>
         step != null &&
@@ -93,16 +153,30 @@ export function validateProgress(saved) {
     saved.stars >= 0 &&
     Array.isArray(saved.history) &&
     saved.history.length <= Math.min(saved.stars, historyLimit) &&
-    saved.history.every(validRoundSteps)
+    saved.history.every(validRoundSteps) &&
+    ((saved.letterCount === undefined && saved.recentRounds === undefined) ||
+      (validLetterCount(saved.letterCount) &&
+        Array.isArray(saved.recentRounds) &&
+        saved.recentRounds.length <=
+          Math.min(mastery.windowSize, saved.history.length) &&
+        saved.recentRounds.every((result) => typeof result === "boolean")))
   );
 }
 
 export function readProgress(value) {
   try {
     const saved = JSON.parse(value);
-    if (validateProgress(saved)) return saved;
+    if (validateProgress(saved)) {
+      const { stars, history } = saved;
+      return {
+        stars,
+        history,
+        letterCount: saved.letterCount ?? legacyLetterCount(stars),
+        recentRounds: saved.recentRounds ?? [],
+      };
+    }
   } catch {
     // An unavailable or damaged save starts a fresh game.
   }
-  return { stars: 0, history: [] };
+  return { stars: 0, history: [], letterCount: 3, recentRounds: [] };
 }

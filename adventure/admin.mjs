@@ -138,7 +138,7 @@ reset.addEventListener("click", () => {
   const profile = profiles.find(({ id }) => id === player.value);
   if (!profile) return;
   const confirmed = window.confirm(
-    `Reset progress for ${profile.name}? This clears stars, typing history, unlocked letters, and garden placements. Their PIN stays the same.`,
+    `Reset progress for ${profile.name}? This clears stars, typing history, unlocked letters, garden placements, and the Brainrot collection. Their PIN stays the same.`,
   );
   if (!confirmed) return;
   void perform(async () => {

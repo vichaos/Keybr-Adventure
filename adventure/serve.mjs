@@ -1,5 +1,5 @@
 import { createReadStream } from "node:fs";
-import { mkdir, readFile, stat } from "node:fs/promises";
+import { mkdir, readdir, readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { resolve } from "node:path";
 import { pipeline } from "node:stream";
@@ -20,6 +20,17 @@ const routes = new Map([
   ["/style.css", ["style.css", "text/css; charset=utf-8"]],
   ["/model-en.data", ["model-en.data", "application/octet-stream"]],
 ]);
+const imageTypes = new Map([
+  [".gif", "image/gif"],
+  [".webp", "image/webp"],
+  [".png", "image/png"],
+  [".jpg", "image/jpeg"],
+]);
+for (const file of await readdir(new URL("brainrot-art/", directory))) {
+  const mimeType = imageTypes.get(file.slice(file.lastIndexOf(".")));
+  if (mimeType)
+    routes.set("/brainrot-art/" + file, ["brainrot-art/" + file, mimeType]);
+}
 const assets = new Map();
 const source = new URL("keybr-adventure-source.tar.gz", directory);
 const { size: sourceSize } = await stat(source);

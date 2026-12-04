@@ -4,6 +4,7 @@ import {
   chapterFriends,
   chapterIndexFor,
   chapters,
+  eggsEarned,
   practiceSentences,
   trailStartFor,
 } from "./story.mjs";
@@ -59,4 +60,14 @@ test("there is one named friend for each chapter", () => {
     new Set(chapterFriends.map(({ name }) => name)).size,
     chapters.length,
   );
+});
+
+test("each completed chapter earns one egg, including the finale", () => {
+  const completionStars = chapters.slice(1).map(({ stars }) => stars);
+  completionStars.push(chapters.at(-1).stars + 1);
+  for (const [index, stars] of completionStars.entries()) {
+    assert.equal(eggsEarned(stars - 1), index);
+    assert.equal(eggsEarned(stars), index + 1);
+  }
+  assert.equal(eggsEarned(1000), 24);
 });

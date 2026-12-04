@@ -257,6 +257,76 @@
           </div>
         </details>
       </section>
+      <section
+        id="brainrot"
+        class="card brainrot"
+        aria-label="Brainrot collection"
+        hidden
+      >
+        <details>
+          <summary class="brainrot-summary">
+            <strong>Brainrot collection</strong>
+            <span id="brainrot-count"></span>
+          </summary>
+          <ul id="brainrot-list" class="brainrot-list"></ul>
+        </details>
+        <div class="brainrot-actions">
+          <button
+            id="brainrot-open"
+            class="brainrot-button"
+            type="button"
+            hidden
+          >
+            Open an egg
+          </button>
+          <button
+            id="brainrot-fuse"
+            class="brainrot-button"
+            type="button"
+            hidden
+          >
+            Fuse all 24
+          </button>
+          <button
+            id="brainrot-retry"
+            class="brainrot-button"
+            type="button"
+            hidden
+          >
+            Retry loading
+          </button>
+        </div>
+        <p id="brainrot-status" role="status"></p>
+      </section>
+      <dialog
+        id="brainrot-dialog"
+        class="brainrot-dialog"
+        aria-labelledby="brainrot-title"
+      >
+        <h2 id="brainrot-title"></h2>
+        <p id="brainrot-note" role="status"></p>
+        <div class="brainrot-stage">
+          <span
+            id="brainrot-egg"
+            class="brainrot-egg"
+            aria-hidden="true"
+          ></span>
+          <img id="brainrot-portrait" class="brainrot-portrait" alt="" hidden />
+        </div>
+        <div class="brainrot-actions">
+          <button id="brainrot-hatch" class="brainrot-button" type="button">
+            Hatch egg
+          </button>
+          <button
+            id="brainrot-close"
+            class="brainrot-button"
+            type="button"
+            autofocus
+          >
+            Later
+          </button>
+        </div>
+      </dialog>
       <footer>
         <p>
           Practice works offline. Each player’s stars are saved on this

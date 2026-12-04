@@ -4,6 +4,8 @@ Keybr Adventure is a local typing game with short adaptive English rounds, an on
 
 ![Keybr Adventure at Silver waterfall with a completed two-line typing round, the on-screen keyboard, and nine friends in the garden](assets/keybr-adventure.png)
 
+Finish a chapter to earn an egg. Open eggs for 24 different Italian Brainrot characters, then fuse the complete set to reveal Maestro di Tutti. Existing players can open eggs for chapters they have already completed. Images are stored locally. See [image sources and rights notes](adventure/brainrot-catalog.json). The [banana animation](https://reactiongifs.com/r/banana.gif) plays at the finale. Its redistribution rights are unverified.
+
 ## Run locally
 
 **Docker**
@@ -29,7 +31,7 @@ docker compose exec adventure node adventure/admin-password.mjs
 
 For a direct Node.js launch, run `node adventure/admin-password.mjs` from the project directory instead.
 
-Open [Admin](http://localhost:3000/admin) and sign in to see each player’s stars and latest unlocked letter. Use **Refresh progress** to get the latest results. Select a player to set or replace their PIN. Players created before PIN protection need a PIN before they can play again. Setting a PIN keeps their progress. **Reset progress** clears stars, typing history, unlocked letters, and garden placements for the selected player and keeps their PIN. Choose an admin password you do not use elsewhere. The default LAN URL uses HTTP, so use it on a trusted home network.
+Open [Admin](http://localhost:3000/admin) and sign in to see each player’s stars and latest unlocked letter. Use **Refresh progress** to get the latest results. Select a player to set or replace their PIN. Players created before PIN protection need a PIN before they can play again. Setting a PIN keeps their progress. **Reset progress** clears stars, typing history, unlocked letters, garden placements, and the Brainrot collection for the selected player and keeps their PIN. Choose an admin password you do not use elsewhere. The default LAN URL uses HTTP, so use it on a trusted home network.
 
 **Play from other devices on your home network**
 

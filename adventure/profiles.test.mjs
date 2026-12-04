@@ -122,3 +122,42 @@ test("garden friends unlock at their chapter and keep one spot after reopening S
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("chapter eggs are unique, retryable, and saved with the fusion", () => {
+  const directory = mkdtempSync(join(tmpdir(), "keybr-eggs-"));
+  const filename = join(directory, "adventure.sqlite");
+  let store = openProfiles(filename);
+  try {
+    const { id } = store.create("Pip");
+    const other = store.create("Other");
+    assert.equal(store.openEgg(id, 0), null);
+    assert.equal(store.fuseBrainrot(id), null);
+    store.importProgress(id, randomUUID(), { stars: 147, history: [] });
+    assert.equal(store.openEgg(id, 1), null);
+    for (let egg = 0; egg < 24; egg++) {
+      const opened = store.openEgg(id, egg);
+      assert.equal(opened.characters.length, egg + 1);
+      assert.deepEqual(store.openEgg(id, egg), opened);
+    }
+    const collection = store.fuseBrainrot(id);
+    assert.equal(new Set(collection.characters).size, 24);
+    assert.equal(collection.fused, true);
+    store.close();
+    store = openProfiles(filename);
+    assert.deepEqual(store.brainrot(id), collection);
+    assert.deepEqual(store.brainrot(other.id), {
+      earned: 0,
+      characters: [],
+      fused: false,
+    });
+    store.resetProgress(id);
+    assert.deepEqual(store.brainrot(id), {
+      earned: 0,
+      characters: [],
+      fused: false,
+    });
+  } finally {
+    store.close();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

@@ -134,7 +134,7 @@ export async function handleProgress(store, access, request, response, path) {
   }
 
   const [, id, operation] =
-    /^\/api\/profiles\/([^/]+)(?:\/(rounds|import|garden|login))?$/.exec(
+    /^\/api\/profiles\/([^/]+)(?:\/(rounds|import|garden|brainrot|login))?$/.exec(
       path,
     ) ?? [];
   if (!id || !idPattern.test(id)) {
@@ -153,6 +153,31 @@ export async function handleProgress(store, access, request, response, path) {
   }
   if (!access.authorize(token, id)) {
     send(response, 401, { error: "Enter this player's PIN to continue." });
+    return;
+  }
+
+  if (operation === "brainrot" && method === "GET") {
+    const collection = store.brainrot(id);
+    send(
+      response,
+      collection ? 200 : 404,
+      collection ?? { error: "Player not found." },
+    );
+    return;
+  }
+
+  if (operation === "brainrot" && method === "POST") {
+    const collection =
+      body?.fuse === true
+        ? store.fuseBrainrot(id)
+        : store.openEgg(id, body?.egg);
+    send(
+      response,
+      collection ? 200 : 409,
+      collection ?? {
+        error: "That reward isn't ready yet.",
+      },
+    );
     return;
   }
 

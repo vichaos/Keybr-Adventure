@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, readdirSync } from "node:fs";
+import { copyFileSync, cpSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -75,6 +75,9 @@ for (const file of ["index.html", "style.css", "admin.html", "admin.mjs"]) {
   copyFileSync(join(root, "adventure", file), join(output, file));
 }
 copyFileSync(join(root, "LICENSE"), join(output, "LICENSE"));
+cpSync(join(root, "adventure", "brainrot-art"), join(output, "brainrot-art"), {
+  recursive: true,
+});
 
 const destination = join(output, "keybr-adventure-source.tar.gz");
 const result = spawnSync("tar", ["-czf", destination, "--null", "-T", "-"], {

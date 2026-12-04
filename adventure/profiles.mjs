@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { hashSecret } from "./access.mjs";
 import {
@@ -6,7 +6,7 @@ import {
   readProgress,
   recordRoundResult,
 } from "./game.mjs";
-import { chapterIndexFor } from "./story.mjs";
+import { chapterIndexFor, chapters, eggsEarned } from "./story.mjs";
 
 export function openProfiles(filename) {
   const db = new DatabaseSync(filename);
@@ -32,6 +32,13 @@ export function openProfiles(filename) {
       slot INTEGER NOT NULL,
       PRIMARY KEY (profile_id, chapter),
       UNIQUE (profile_id, slot)
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS brainrot_rewards (
+      profile_id TEXT NOT NULL REFERENCES profiles(id),
+      egg INTEGER NOT NULL,
+      character INTEGER NOT NULL,
+      PRIMARY KEY (profile_id, egg),
+      UNIQUE (profile_id, character)
     ) STRICT;
   `);
   const listProfiles = db.prepare(
@@ -75,6 +82,27 @@ export function openProfiles(filename) {
     )
     ON CONFLICT (profile_id, chapter) DO UPDATE SET slot = excluded.slot
   `);
+
+  const listRewards = db.prepare(
+    "SELECT character FROM brainrot_rewards WHERE profile_id = ? ORDER BY egg",
+  );
+  const insertReward = db.prepare(
+    "INSERT INTO brainrot_rewards (profile_id, egg, character) VALUES (?, ?, ?)",
+  );
+  const clearRewards = db.prepare(
+    "DELETE FROM brainrot_rewards WHERE profile_id = ?",
+  );
+
+  function brainrot(profileId) {
+    const current = progress(profileId);
+    if (!current) return null;
+    const drawn = listRewards.all(profileId).map(({ character }) => character);
+    return {
+      earned: eggsEarned(current.stars),
+      characters: drawn.slice(0, chapters.length),
+      fused: drawn.length > chapters.length,
+    };
+  }
 
   function progress(profileId) {
     const row = getProfile.get(profileId);
@@ -135,12 +163,47 @@ export function openProfiles(filename) {
         if (!getProfile.get(profileId)) return false;
         updateProfile.run(JSON.stringify(readProgress(null)), profileId);
         clearPlacements.run(profileId);
+        clearRewards.run(profileId);
         clearSaves.run(profileId);
         expireCredential.run(profileId);
         return true;
       });
     },
     progress,
+    brainrot,
+    openEgg(profileId, egg) {
+      return transaction(() => {
+        const collection = brainrot(profileId);
+        if (
+          !collection ||
+          !Number.isInteger(egg) ||
+          egg < 0 ||
+          egg >= collection.earned ||
+          egg > collection.characters.length
+        ) {
+          return null;
+        }
+        if (egg < collection.characters.length) return collection;
+        const remaining = chapters
+          .map((_, index) => index)
+          .filter((index) => !collection.characters.includes(index));
+        insertReward.run(
+          profileId,
+          egg,
+          remaining[randomInt(remaining.length)],
+        );
+        return brainrot(profileId);
+      });
+    },
+    fuseBrainrot(profileId) {
+      return transaction(() => {
+        const collection = brainrot(profileId);
+        const count = chapters.length;
+        if (!collection || collection.characters.length !== count) return null;
+        if (!collection.fused) insertReward.run(profileId, count, count);
+        return brainrot(profileId);
+      });
+    },
     garden(profileId) {
       if (!getProfile.get(profileId)) return null;
       return listPlacements

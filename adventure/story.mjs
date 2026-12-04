@@ -206,6 +206,11 @@ export function chapterIndexFor(stars) {
   return chapters.findLastIndex((chapter) => chapter.stars <= stars);
 }
 
+export function eggsEarned(stars) {
+  const chapter = chapterIndexFor(stars);
+  return stars > chapters.at(-1).stars ? chapters.length : chapter;
+}
+
 export function trailStartFor(index) {
   return Math.min(Math.max(0, index - 1), chapters.length - 4);
 }

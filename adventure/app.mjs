@@ -1,5 +1,6 @@
 import clickUrl from "../packages/keybr-textinput-sounds/assets/default-click.mp3";
 import modelUrl from "../packages/keybr-phonetic-model/assets/model-en.data";
+import { createBrainrot } from "./brainrot-collection.mjs";
 import { fingerGuide } from "./fingers.mjs";
 import { createGarden } from "./garden.mjs";
 import {
@@ -18,6 +19,7 @@ import {
   chapterFriends,
   chapterIndexFor,
   chapters,
+  eggsEarned,
   trailStartFor,
 } from "./story.mjs";
 
@@ -37,6 +39,7 @@ practiceGoal.textContent = `Unlock the next letter with ${mastery.requiredRounds
 const chapterList = byId("chapters");
 const chapterToggle = byId("chapter-toggle");
 const garden = createGarden(api);
+const brainrot = createBrainrot(api);
 let soundEnabled = readLocal(soundKey) !== "off";
 const sounds = createGameSounds(clickUrl, soundEnabled);
 const keys = new Map();
@@ -131,6 +134,7 @@ function lockPlayer() {
   byId("target").textContent = "";
   prompt.replaceChildren();
   garden.hide();
+  brainrot.hide();
   toggleImport();
   renderStory();
   if (previous) {
@@ -168,6 +172,7 @@ async function selectProfile(id, token) {
   byId("play-layout").hidden = false;
   newRound();
   void garden.load(id, chapterIndexFor(progress.stars));
+  brainrot.load(id, progress.stars);
   renderStory();
   renderRound();
   toggleImport();
@@ -255,6 +260,7 @@ function renderStory() {
   byId("landscape").dataset.scene = chapter.scene;
   renderTrail(chapterIndex);
   garden.updateChapter(chapterIndex);
+  brainrot.updateStars(progress.stars);
   const left = next?.stars - progress.stars;
   byId("checkpoint").textContent = next
     ? `${left} ${left === 1 ? "star" : "stars"} to the next chapter`
@@ -481,6 +487,8 @@ function renderRound() {
 async function saveRound() {
   if (savingRound) return;
   const previousChapter = byId("chapter-name").textContent;
+  const previousEggs = eggsEarned(progress.stars);
+  let completedChapter;
   const previousLetters = practiceLetters(progress.letterCount);
   savingRound = true;
   profileControls.disabled = true;
@@ -494,6 +502,8 @@ async function saveRound() {
     });
     pendingSaveId = null;
     renderStory();
+    const earned = eggsEarned(progress.stars);
+    if (earned > previousEggs) completedChapter = chapters[earned - 1].name;
     const chapter = byId("chapter-name").textContent;
     const reward =
       previousChapter === chapter
@@ -528,6 +538,7 @@ async function saveRound() {
       action.focus({ preventScroll: true });
     }
   }
+  if (completedChapter) brainrot.celebrate(completedChapter);
 }
 
 function press(key) {

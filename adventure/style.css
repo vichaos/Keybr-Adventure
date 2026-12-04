@@ -1066,3 +1066,215 @@ footer {
 #admin-message:not(:empty) {
   margin-block-start: 14px;
 }
+
+.brainrot {
+  margin-block: 18px;
+  padding: 16px 20px;
+}
+.brainrot-summary {
+  cursor: pointer;
+}
+#brainrot-count,
+#brainrot-status {
+  color: var(--secondary);
+  font-size: 0.9rem;
+}
+#brainrot-count {
+  margin-inline-start: 6px;
+}
+.brainrot-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 135px), 1fr));
+  gap: 10px;
+  list-style: none;
+  margin-block: 12px;
+  padding: 0;
+}
+.brainrot-list:empty {
+  margin: 0;
+}
+.brainrot-list li {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--paper);
+  text-align: center;
+}
+.brainrot-list img {
+  display: block;
+  object-fit: contain;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  background: #e8f2e2;
+}
+.brainrot-caption {
+  display: block;
+  padding: 7px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.brainrot-actions:has(button:not([hidden])) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 12px;
+}
+.brainrot-button {
+  min-block-size: 42px;
+  padding: 7px 12px;
+  border: 1px solid var(--green);
+  border-radius: 9px;
+  color: white;
+  background: var(--green);
+  font-weight: 750;
+  cursor: pointer;
+}
+.brainrot-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.brainrot-dialog {
+  inline-size: min(510px, calc(100% - 24px));
+  max-block-size: calc(100% - 24px);
+  padding: clamp(14px, 4vi, 24px);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 18px 65px #102d2566;
+  text-align: center;
+}
+.brainrot-dialog::backdrop {
+  background: #102d25ac;
+  backdrop-filter: blur(4px);
+}
+.brainrot-dialog h2 {
+  margin-block-end: 5px;
+  font-size: clamp(1.25rem, 4.5vi, 1.9rem);
+  line-height: 1.08;
+}
+#brainrot-note {
+  color: var(--secondary);
+}
+.brainrot-dialog .brainrot-actions:has(button:not([hidden])) {
+  justify-content: center;
+}
+#brainrot-close {
+  color: var(--green);
+  background: var(--paper);
+}
+.brainrot-stage {
+  display: grid;
+  place-items: center;
+  min-block-size: min(238px, 49vi);
+  margin-block-start: 12px;
+  border-radius: 16px;
+  background: radial-gradient(circle, #fff1a7, #e7f3df 75%);
+}
+.brainrot-egg {
+  display: block;
+  inline-size: clamp(84px, 27vi, 125px);
+  aspect-ratio: 0.76;
+  border: 2px solid #8468bd;
+  border-radius: 51% 49% 46% 46% / 60% 60% 40% 40%;
+  background:
+    radial-gradient(ellipse at 27% 25%, #fff6de 0 6%, transparent 7%),
+    radial-gradient(ellipse at 72% 46%, #c09ae8 0 8%, transparent 9%),
+    radial-gradient(ellipse at 32% 70%, #e7b3f3 0 10%, transparent 11%),
+    linear-gradient(145deg, #fff1c8, #ecc2ed 48%, #9b8ddd);
+  box-shadow: 0 14px 25px #8d70a966;
+}
+.brainrot-dialog[open] .brainrot-egg {
+  animation: egg-wiggle 620ms ease both;
+}
+.brainrot-portrait {
+  display: block;
+  object-fit: contain;
+  inline-size: 100%;
+  max-block-size: min(420px, 58dvb);
+  border-radius: inherit;
+}
+.brainrot-dialog[open] .brainrot-portrait {
+  animation: brainrot-pop 480ms ease-out both;
+}
+@keyframes egg-wiggle {
+  0%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: rotate(-11deg);
+  }
+  62% {
+    transform: rotate(9deg);
+  }
+}
+@keyframes brainrot-pop {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: scale(0.62);
+  }
+  70% {
+    opacity: 1;
+    filter: blur(0);
+    transform: scale(1.03);
+  }
+  to {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brainrot-dialog[open] :is(.brainrot-egg, .brainrot-portrait) {
+    animation: none;
+  }
+}
+
+.brainrot-dialog[data-fusion] {
+  inline-size: min(660px, calc(100% - 24px));
+  border-color: #d9b66b;
+  color: #fff2c8;
+  background: #181735;
+  box-shadow:
+    0 0 45px #bf98e953,
+    0 30px 85px #100a2fb3;
+}
+.brainrot-dialog[data-fusion] #brainrot-note {
+  color: #e7daff;
+}
+.brainrot-dialog[data-fusion] .brainrot-stage {
+  overflow: hidden;
+  background: #0d0c24;
+}
+.brainrot-dialog[data-fusion] .brainrot-portrait {
+  max-block-size: min(555px, 65dvb);
+}
+.brainrot-dialog[data-fusion] #brainrot-close {
+  border-color: #e9c37c;
+  color: #291835;
+  background: #ffe5a5;
+}
+.brainrot-dialog[data-fusion][open] .brainrot-portrait {
+  animation: fusion-reveal 960ms ease-out both;
+}
+@keyframes fusion-reveal {
+  from {
+    opacity: 0;
+    filter: brightness(1.8) blur(10px);
+    transform: scale(0.72);
+  }
+  55% {
+    opacity: 1;
+    filter: brightness(1.18) blur(0);
+    transform: scale(1.035);
+  }
+  to {
+    filter: none;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brainrot-dialog[data-fusion][open] .brainrot-portrait {
+    animation: none;
+  }
+}

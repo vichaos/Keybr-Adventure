@@ -9,3 +9,5 @@ root/public/assets
 .env
 .env.*
 !.env.example
+
+/data/

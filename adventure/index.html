@@ -14,12 +14,38 @@
           ><span class="brand-mark" aria-hidden="true">✦</span> Keybr
           Adventure</a
         >
-        <div class="star-counter">
-          <span aria-hidden="true">★</span> <span id="stars">0 stars</span>
+        <div class="topbar-actions">
+          <a class="source-link" href="./keybr-adventure-source.tar.gz" download
+            >Source code</a
+          >
+          <div class="star-counter">
+            <span aria-hidden="true">★</span> <span id="stars">0 stars</span>
+          </div>
         </div>
       </div>
     </header>
     <main>
+      <section class="card profile-tools" aria-label="Players">
+        <fieldset id="profile-controls" disabled>
+          <div class="profile-field">
+            <label for="profile-select">Player</label>
+            <select id="profile-select">
+              <option value="" disabled selected>Choose a player</option>
+            </select>
+          </div>
+          <form id="profile-form">
+            <div class="profile-field">
+              <label for="profile-name">New player name</label>
+              <input id="profile-name" maxlength="32" required />
+            </div>
+            <button type="submit">Add player</button>
+          </form>
+          <button id="import-progress" type="button" hidden>
+            Import browser progress
+          </button>
+        </fieldset>
+        <p id="profile-status" role="status"></p>
+      </section>
       <section class="chapter" aria-labelledby="chapter-name">
         <div class="chapter-copy">
           <p id="chapter-number" class="eyebrow">Chapter 1</p>
@@ -48,7 +74,7 @@
           </div>
         </div>
       </section>
-      <div class="play-layout">
+      <div id="play-layout" class="play-layout" hidden>
         <section class="card lesson" aria-labelledby="round-title">
           <div class="round-header">
             <div>
@@ -76,14 +102,68 @@
             aria-label="Round progress"
           ></progress>
           <div class="round-footer">
-            <p id="feedback" role="status">Loading your first round…</p>
+            <div>
+              <p id="feedback" role="status">Loading your first round…</p>
+              <p
+                id="finger-name"
+                class="finger-name"
+                aria-live="polite"
+                hidden
+              ></p>
+            </div>
             <button id="action" type="button" hidden>Start typing</button>
           </div>
-          <div
-            id="keyboard"
-            class="keyboard"
-            aria-label="On-screen keyboard"
-          ></div>
+          <div id="keyboard-stage" class="keyboard-stage">
+            <div
+              id="keyboard"
+              class="keyboard"
+              aria-label="On-screen keyboard"
+            ></div>
+            <svg id="keyboard-hands" class="keyboard-hands" aria-hidden="true">
+              <defs>
+                <path
+                  id="guide-hand"
+                  d="M3 144 Q12 106 8 75 L3 32 Q1 20 12 20 Q23 19 26 31 L33 59 L34 17 Q34 4 46 4 Q59 4 59 17 L61 57 L70 12 Q72 0 83 0 Q96 0 96 13 L97 55 L106 18 Q107 6 118 6 Q131 6 131 20 L129 73 Q137 60 147 64 Q158 68 158 79 L146 111 Q135 125 125 144 Z"
+                />
+                <path
+                  id="guide-pinky"
+                  d="M33 59 L28 70 Q15 66 8 75 L3 32 Q1 20 12 20 Q23 19 26 31 Z"
+                />
+                <path
+                  id="guide-ring"
+                  d="M33 59 L34 17 Q34 4 46 4 Q59 4 59 17 L61 57 L48 69 Q41 62 33 59 Z"
+                />
+                <path
+                  id="guide-middle"
+                  d="M61 57 L70 12 Q72 0 83 0 Q96 0 96 13 L97 55 L83 68 Q73 60 61 57 Z"
+                />
+                <path
+                  id="guide-index"
+                  d="M97 55 L106 18 Q107 6 118 6 Q131 6 131 20 L129 73 L118 77 Q108 63 97 55 Z"
+                />
+                <path
+                  id="guide-thumb"
+                  d="M118 77 L129 73 Q137 60 147 64 Q158 68 158 79 L146 111 L122 120 Q124 102 118 77 Z"
+                />
+              </defs>
+              <g id="guide-left">
+                <use class="hand-outline" href="#guide-hand" />
+                <use data-finger="left-pinky" href="#guide-pinky" />
+                <use data-finger="left-ring" href="#guide-ring" />
+                <use data-finger="left-middle" href="#guide-middle" />
+                <use data-finger="left-index" href="#guide-index" />
+                <use data-finger="left-thumb" href="#guide-thumb" />
+              </g>
+              <g id="guide-right">
+                <use class="hand-outline" href="#guide-hand" />
+                <use data-finger="right-pinky" href="#guide-pinky" />
+                <use data-finger="right-ring" href="#guide-ring" />
+                <use data-finger="right-middle" href="#guide-middle" />
+                <use data-finger="right-index" href="#guide-index" />
+                <use data-finger="right-thumb" href="#guide-thumb" />
+              </g>
+            </svg>
+          </div>
         </section>
         <aside class="card trail" aria-labelledby="trail-title">
           <h2 id="trail-title">Story trail</h2>
@@ -92,7 +172,17 @@
         </aside>
       </div>
       <footer>
-        Practice works offline. Your stars are saved in this browser.
+        <p>
+          Practice works offline. Each player’s stars are saved on this
+          computer.
+        </p>
+        <p class="source-notice">
+          <a href="./LICENSE">AGPLv3 license</a>
+        </p>
+        <p>
+          Based on Keybr by Aliaksandr Radzivanovich. Modified December 4, 2026.
+          No warranty.
+        </p>
       </footer>
     </main>
   </body>

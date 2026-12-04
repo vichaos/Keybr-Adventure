@@ -1,5 +1,6 @@
 import modelUrl from "../packages/keybr-phonetic-model/assets/model-en.data";
-import { readProgress, recordRound, startRound, typeKey } from "./game.mjs";
+import { fingerGuide } from "./fingers.mjs";
+import { newSaveId, readProgress, startRound, typeKey } from "./game.mjs";
 import { makeLessonEngine } from "./lessons.mjs";
 
 const chapters = [
@@ -38,47 +39,138 @@ const chapters = [
 ];
 
 const storageKey = "keybr.adventure.v1";
+const playerKey = "keybr.adventure.player";
+const importKey = "keybr.adventure.importId";
 const byId = (id) => document.getElementById(id);
 const typing = byId("typing");
 const prompt = byId("prompt");
 const feedback = byId("feedback");
 const action = byId("action");
 const keys = new Map();
+const keyboardStage = byId("keyboard-stage");
+const hands = byId("keyboard-hands");
+const fingerName = byId("finger-name");
+const fingers = hands.querySelectorAll("[data-finger]");
+const profileControls = byId("profile-controls");
+const profileSelect = byId("profile-select");
+const profileForm = byId("profile-form");
+const profileName = byId("profile-name");
+const importButton = byId("import-progress");
+const profileStatus = byId("profile-status");
 
-let progress = loadProgress();
+let progress = readProgress(null);
+let profileId = "";
+let pendingSaveId = null;
+let savingRound = false;
 let lesson;
 let round;
 let focusLetter;
 let started = false;
-let saveAvailable = true;
 let letterNodes = [];
 
-function loadProgress() {
+function readLocal(key) {
   try {
-    return readProgress(localStorage.getItem(storageKey));
+    return localStorage.getItem(key);
   } catch {
-    return readProgress(null);
+    return null;
   }
 }
 
-function saveCompletedRound(completedRound) {
-  const commit = () => {
-    const saved = loadProgress();
-    const latest = saved.stars >= progress.stars ? saved : progress;
-    progress = recordRound(latest, completedRound);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(progress));
-      saveAvailable = true;
-    } catch {
-      saveAvailable = false;
-    }
-  };
-
-  // All tabs on this origin use the same lock for the read and write.
-  return navigator.locks
-    ? navigator.locks.request(storageKey, commit).catch(commit)
-    : commit();
+function writeLocal(key, value) {
+  try {
+    if (value == null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    // The server still keeps the profiles and scores.
+  }
 }
+
+async function api(path, body) {
+  const response = await fetch(
+    "/api/profiles" + path,
+    body === undefined
+      ? {}
+      : {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        },
+  );
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error);
+  return result;
+}
+
+function addProfileOption({ id, name }) {
+  profileSelect.add(new Option(name, id));
+}
+
+function toggleImport() {
+  importButton.hidden =
+    !profileId || readProgress(readLocal(storageKey)).stars === 0;
+}
+
+async function selectProfile(id) {
+  progress = await api("/" + id);
+  profileId = id;
+  profileSelect.value = id;
+  writeLocal(playerKey, id);
+  started = false;
+  byId("play-layout").hidden = false;
+  newRound();
+  renderStory();
+  renderRound();
+  toggleImport();
+}
+
+async function runProfileAction(task) {
+  profileControls.disabled = true;
+  profileStatus.textContent = "";
+  try {
+    await task();
+  } catch (error) {
+    profileSelect.value = profileId;
+    profileStatus.textContent =
+      error.message || "Couldn't load the player. Try again.";
+  } finally {
+    profileControls.disabled = false;
+  }
+}
+
+profileSelect.addEventListener("change", () => {
+  void runProfileAction(() => selectProfile(profileSelect.value));
+});
+
+profileForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  void runProfileAction(async () => {
+    const profile = await api("", { name: profileName.value });
+    profileName.value = "";
+    addProfileOption(profile);
+    await selectProfile(profile.id);
+  });
+});
+
+importButton.addEventListener("click", () => {
+  void runProfileAction(async () => {
+    const importSaved = async () => {
+      const legacy = readProgress(readLocal(storageKey));
+      if (legacy.stars === 0) return;
+      const saveId = readLocal(importKey) || newSaveId();
+      writeLocal(importKey, saveId);
+      progress = await api("/" + profileId + "/import", {
+        saveId,
+        progress: legacy,
+      });
+      writeLocal(storageKey, null);
+      renderStory();
+      toggleImport();
+      profileStatus.textContent = "Browser progress imported.";
+    };
+    if (navigator.locks) await navigator.locks.request(importKey, importSaved);
+    else await importSaved();
+  });
+});
 
 function renderStory() {
   const chapterIndex = chapters.findLastIndex(
@@ -147,6 +239,25 @@ function buildKeyboard() {
   }
 }
 
+function positionHands() {
+  const frame = keyboardStage.getBoundingClientRect();
+  if (frame.width === 0) return;
+  const left = keys.get("f").getBoundingClientRect();
+  const right = keys.get("j").getBoundingClientRect();
+  const step = left.x - keys.get("d").getBoundingClientRect().x;
+  const scale = step / 35;
+  const y = left.top - frame.top + left.height * 0.32 - 6 * scale;
+
+  byId("guide-left").setAttribute(
+    "transform",
+    `translate(${left.x + left.width / 2 - frame.x} ${y}) scale(${scale}) translate(-118 0)`,
+  );
+  byId("guide-right").setAttribute(
+    "transform",
+    `translate(${right.x + right.width / 2 - frame.x} ${y}) scale(${-scale} ${scale}) translate(-118 0)`,
+  );
+}
+
 function newRound() {
   const { text, focus } = lesson.next(progress.history);
   round = startRound(text);
@@ -185,6 +296,17 @@ function renderRound() {
     key.classList.toggle("next-key", value === expected);
     key.disabled = complete;
   }
+  const guide = fingerGuide(expected);
+  fingerName.hidden = !guide;
+  if (guide && fingerName.textContent !== guide.label) {
+    fingerName.textContent = guide.label;
+  }
+  for (const finger of fingers) {
+    finger.classList.toggle(
+      "active-finger",
+      guide?.id === finger.dataset.finger,
+    );
+  }
   if (!complete) {
     const hint = expected === " " ? "Space" : expected.toUpperCase();
     feedback.textContent = mistake
@@ -194,33 +316,63 @@ function renderRound() {
         : `Next key: ${hint}`;
   }
   action.hidden = started && !complete;
-  action.textContent = complete ? "Next round" : "Start typing";
+  action.disabled = savingRound;
+  action.textContent = complete
+    ? pendingSaveId
+      ? "Retry save"
+      : "Next round"
+    : "Start typing";
 }
 
-async function press(key) {
+async function saveRound() {
+  if (savingRound) return;
+  const previousChapter = byId("chapter-name").textContent;
+  savingRound = true;
+  profileControls.disabled = true;
+  renderRound();
+  feedback.textContent = "Saving your star…";
+  try {
+    progress = await api("/" + profileId + "/rounds", {
+      saveId: pendingSaveId,
+      steps: round.steps,
+    });
+    pendingSaveId = null;
+    renderStory();
+    const chapter = byId("chapter-name").textContent;
+    feedback.textContent =
+      previousChapter === chapter
+        ? "You earned a star!"
+        : `New chapter unlocked: ${chapter}!`;
+  } catch {
+    feedback.textContent = "Couldn't save your star. Try saving again.";
+  } finally {
+    savingRound = false;
+    profileControls.disabled = pendingSaveId != null;
+    renderRound();
+    action.focus({ preventScroll: true });
+  }
+}
+
+function press(key) {
+  if (profileControls.disabled) return;
   const next = typeKey(round, key, performance.now());
   if (next === round) return;
   started = true;
   round = next;
-  const complete = round.index === round.text.length;
-  if (complete) {
-    const previousChapter = byId("chapter-name").textContent;
-    await saveCompletedRound(round);
-    renderStory();
-    const currentChapter = byId("chapter-name").textContent;
-    const message =
-      previousChapter === currentChapter
-        ? "You earned a star!"
-        : `New chapter unlocked: ${currentChapter}!`;
-    feedback.textContent = saveAvailable
-      ? message
-      : `${message} This browser couldn't save it.`;
+  if (round.index === round.text.length) {
+    pendingSaveId = newSaveId();
+    void saveRound();
+  } else {
+    renderRound();
   }
-  renderRound();
-  if (complete) action.focus({ preventScroll: true });
 }
 
 action.addEventListener("click", () => {
+  if (pendingSaveId) {
+    void saveRound();
+    return;
+  }
+  if (profileControls.disabled) return;
   if (round.index === round.text.length) newRound();
   started = true;
   typing.focus({ preventScroll: true });
@@ -246,25 +398,24 @@ window.addEventListener("keydown", (event) => {
 });
 
 window.addEventListener("storage", (event) => {
-  if (event.key !== storageKey) return;
-  const saved = readProgress(event.newValue);
-  if (saved.stars > progress.stars) {
-    progress = saved;
-    renderStory();
-  }
+  if (event.key === storageKey) toggleImport();
 });
 
 renderStory();
 
 try {
-  const response = await fetch(modelUrl);
+  const [response, profiles] = await Promise.all([fetch(modelUrl), api("")]);
   if (!response.ok) throw new Error(`Model request failed: ${response.status}`);
   lesson = makeLessonEngine(new Uint8Array(await response.arrayBuffer()));
   buildKeyboard();
-  newRound();
-  renderRound();
+  new ResizeObserver(positionHands).observe(keyboardStage);
+  for (const profile of profiles) addProfileOption(profile);
+  const remembered = readLocal(playerKey);
+  if (profiles.some(({ id }) => id === remembered))
+    await selectProfile(remembered);
+  profileControls.disabled = false;
 } catch (error) {
   console.error(error);
-  prompt.textContent = "Couldn't load the first round.";
-  feedback.textContent = "Reload the page to try again.";
+  profileStatus.textContent =
+    "Couldn't load the adventure. Reload the page to try again.";
 }

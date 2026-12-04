@@ -2,11 +2,21 @@ services:
   adventure:
     image: keybr-adventure:local
     pull_policy: never
+    init: true
+    user: "${KEYBR_UID:-1000}:${KEYBR_GID:-1000}"
+    volumes:
+      - type: bind
+        source: ./data
+        target: /data
+        bind:
+          create_host_path: false
     build:
       context: .
       dockerfile: adventure/Dockerfile
     ports:
-      - "127.0.0.1:3000:3000"
+      - target: 3000
+        published: "3000"
+        host_ip: "${KEYBR_BIND_IP:-127.0.0.1}"
   keybr:
     profiles: [classic]
     build:

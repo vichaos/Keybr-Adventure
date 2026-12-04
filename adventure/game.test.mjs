@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readProgress, recordRound, startRound, typeKey } from "./game.mjs";
+import {
+  newSaveId,
+  readProgress,
+  recordRound,
+  startRound,
+  typeKey,
+} from "./game.mjs";
 
 test("a mistake keeps the current letter and the next correct key recovers", () => {
   let round = startRound("at");
@@ -34,4 +40,14 @@ test("bad saved progress starts a fresh game", () => {
   for (const value of ["{", "null", '{"stars":1,"history":[[null]]}']) {
     assert.deepEqual(readProgress(value), { stars: 0, history: [] });
   }
+});
+
+test("save IDs can be generated without the secure-context randomUUID API", () => {
+  const httpCrypto = { getRandomValues: crypto.getRandomValues.bind(crypto) };
+  const first = newSaveId(httpCrypto);
+  assert.match(
+    first,
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+  );
+  assert.notEqual(newSaveId(httpCrypto), first);
 });

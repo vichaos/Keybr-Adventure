@@ -604,3 +604,124 @@ footer {
     padding-inline: 4px;
   }
 }
+
+.profile-tools {
+  margin-block-end: 14px;
+  padding: 12px 16px;
+}
+.profile-tools fieldset,
+.profile-tools form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+}
+.profile-tools fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  column-gap: 18px;
+}
+.profile-field {
+  display: grid;
+  gap: 3px;
+}
+.profile-field label {
+  color: var(--secondary);
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+.profile-field input,
+.profile-field select,
+.profile-tools button {
+  max-inline-size: 100%;
+  min-block-size: 36px;
+  padding: 5px 10px;
+  border: 1px solid #ceddce;
+  border-radius: 8px;
+  color: var(--ink);
+  background: #fcfff9;
+  font: inherit;
+  font-size: 0.88rem;
+}
+.profile-field input {
+  inline-size: 160px;
+}
+.profile-field select {
+  inline-size: 170px;
+}
+.profile-tools button {
+  font-weight: 750;
+  cursor: pointer;
+}
+.profile-tools button:disabled {
+  cursor: default;
+}
+#profile-status:not(:empty) {
+  margin-block-start: 8px;
+  color: var(--secondary);
+  font-size: 0.85rem;
+}
+
+.source-notice {
+  margin-block: 6px;
+}
+.source-notice a {
+  color: var(--green);
+}
+
+.topbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  justify-content: flex-end;
+}
+.source-link {
+  color: var(--green);
+  font-size: 0.85rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.round-footer .finger-name {
+  margin-block-start: 3px;
+  color: var(--green);
+  font-weight: 800;
+}
+.keyboard-stage {
+  position: relative;
+  padding-block-end: clamp(45px, 9vi, 87px);
+  border-radius: 15px;
+  overflow: hidden;
+  background: #e8efe6;
+}
+.keyboard-hands {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+.hand-outline,
+.keyboard-hands [data-finger] {
+  stroke: #4e655d;
+  stroke-opacity: 0.72;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.hand-outline {
+  fill: #f9f7e9;
+  fill-opacity: 0.32;
+}
+.keyboard-hands [data-finger] {
+  fill: transparent;
+}
+.keyboard-hands .active-finger {
+  fill: #79d690;
+  fill-opacity: 0.65;
+  stroke: #14624f;
+  stroke-opacity: 1;
+  stroke-width: 2.6;
+}
